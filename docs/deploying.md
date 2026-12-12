@@ -8,7 +8,8 @@ How the public site is put on the air, and how to change it later. Why it is hos
 | ----------------------- | -------------------------------------------------------------- | -------------------------------------------------------- |
 | The image               | `Dockerfile`                                                   | The site and the server in one container                 |
 | The site                | `web/`, built by the workflow                                  | Served by Cloudflare as static assets, never waking the server |
-| The Worker              | `deploy/`                                                      | Caches what does not change, starts the container on demand |
+| The Worker              | `deploy/`                                                      | Caches what does not change, asks the origin, starts the container when it does not answer |
+| The origin              | The maintainer's home server, through a Cloudflare Tunnel      | Runs the same image, always on, and answers first ([ADR 0020](adr/0020-always-on-origin.md)) |
 | The `Deploy` workflow   | `.github/workflows/deploy.yml`                                 | Builds the site and the image, publishes them, hands over the secrets |
 | The database            | [Neon](https://neon.com), project `darksouls`                  | PostgreSQL; Flyway creates the tables on the first start |
 | The Cloudflare account  | [dash.cloudflare.com](https://dash.cloudflare.com), `renanabade` | Runs the Worker and the container                        |
@@ -19,7 +20,7 @@ month the plan includes. [ADR 0019](adr/0019-waking-the-server.md) has how the w
 
 ## The secrets
 
-All six are repository secrets (Settings → Secrets and variables → Actions). GitHub never shows a value again once it is saved: to change
+All seven are repository secrets (Settings → Secrets and variables → Actions). GitHub never shows a value again once it is saved: to change
 one, save it again.
 
 | Secret                  | Where it comes from                                                                                       |
@@ -30,6 +31,7 @@ one, save it again.
 | `DATABASE_URL`          | From Neon's *Connect*: `jdbc:postgresql://` followed by what comes after the `@`, without `-pooler` in the host and with only `sslmode=require` after the `?`, for example `jdbc:postgresql://ep-xxx.us-east-2.aws.neon.tech/neondb?sslmode=require` |
 | `DATABASE_USERNAME`     | From Neon's *Connect*: what comes before the `:`, for example `neondb_owner`                               |
 | `DATABASE_PASSWORD`     | From Neon's *Connect*: what comes between the `:` and the `@`                                              |
+| `ORIGIN_SECRET`         | Random, made once: `openssl rand -hex 32`. The origin's proxy holds the same value, and refuses requests without it |
 
 Neon shows the connection as `postgresql://USER:PASSWORD@HOST/DATABASE?sslmode=require`. Java needs it split: the URL starts with `jdbc:` and
 carries neither the user nor the password.
@@ -55,15 +57,28 @@ gh workflow run deploy.yml -R renanabade/darksouls-challenge
 gh run watch -R renanabade/darksouls-challenge
 ```
 
-The workflow publishes the Worker and the image, then copies `JWT_SECRET` and the three database secrets into the Worker, which passes them
-to the container. The address appears at the end of the *Deploy the Worker and the container* step.
+The workflow publishes the Worker and the image, then copies `JWT_SECRET`, the three database secrets and `ORIGIN_SECRET` into the Worker,
+which passes all but the last to the container. The address appears at the end of the *Deploy the Worker and the container* step.
 
 Run it again whenever `main` has changes the site should get, or after changing a secret.
+
+## The origin
+
+The home server runs the image with Docker Compose, with the same `JWT_SECRET` and database secrets in a `.env` beside it, and publishes
+port 8080 on `127.0.0.1` only. A proxy in front of it checks `X-Origin-Secret`, serves only `/api/*`, and is what the Tunnel points at.
+After a change on `main` the site should get, besides running the workflow:
+
+```sh
+git pull && docker build -t darksouls-challenge:local . && docker compose up -d   # in the clone, then in the Compose folder
+```
+
+To send everything to the container again, set `ORIGIN_URL` to `""` in `deploy/wrangler.jsonc` and deploy.
 
 ## Checking it
 
 - The site answers at the Worker's address, and `/api/health` answers `UP`.
-- The first request after a sleep can take several seconds: that is the container starting.
+- `X-Served-By` on an `/api/` answer says who answered: `origin` normally, `container` when the origin is down.
+- When the container answers, the first request after a sleep can take several seconds: that is it starting.
 - Logs: Cloudflare → Workers & Pages → `darksouls-challenge` → Logs, or `npx wrangler tail` in `deploy/`.
 
 ## When it fails

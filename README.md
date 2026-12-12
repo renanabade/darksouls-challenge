@@ -17,7 +17,7 @@ told in the voice of a game master, and guarantees that every challenge it gener
 ## Stack
 
 Java 21, Spring Boot 4 (MVC, Security with JWT, Data JPA, Actuator), PostgreSQL, Flyway, Angular 22, JUnit, Testcontainers, Selenium,
-GitHub Actions and Cloudflare Containers.
+GitHub Actions, Cloudflare Containers and a Cloudflare Tunnel to an always-on origin.
 
 | Path        | What                                                 |
 | ----------- | ---------------------------------------------------- |
@@ -26,7 +26,7 @@ GitHub Actions and Cloudflare Containers.
 | `server/`   | REST API and host of the site, on PostgreSQL         |
 | `web/`      | The site, in Angular                                 |
 | `data/ds1/` | The data set and its schema (`SCHEMA.md`)            |
-| `deploy/`   | The Worker that runs the image on Cloudflare         |
+| `deploy/`   | The Worker: the origin first, the container as spare |
 | `docs/adr/` | Architecture decision records                        |
 
 A few decisions worth a look:
@@ -69,7 +69,7 @@ builds the site and the server into one image. Health and Prometheus metrics ans
 ## Deploying
 
 The `Deploy` workflow runs by hand, from the Actions tab, and needs these repository secrets: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`,
-`JWT_SECRET`, `DATABASE_URL` (JDBC), `DATABASE_USERNAME` and `DATABASE_PASSWORD`. [docs/deploying.md](docs/deploying.md) has the
+`JWT_SECRET`, `DATABASE_URL` (JDBC), `DATABASE_USERNAME`, `DATABASE_PASSWORD` and `ORIGIN_SECRET`. [docs/deploying.md](docs/deploying.md) has the
 steps, where each secret comes from and what to check when it fails; [ADR 0018](docs/adr/0018-hosting.md) has why.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the workflow, [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) and [SECURITY.md](SECURITY.md).

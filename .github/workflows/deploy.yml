@@ -45,7 +45,8 @@ jobs:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           DATABASE_USERNAME: ${{ secrets.DATABASE_USERNAME }}
           DATABASE_PASSWORD: ${{ secrets.DATABASE_PASSWORD }}
+          ORIGIN_SECRET: ${{ secrets.ORIGIN_SECRET }}
         run: |
-          for name in JWT_SECRET DATABASE_URL DATABASE_USERNAME DATABASE_PASSWORD; do
+          for name in JWT_SECRET DATABASE_URL DATABASE_USERNAME DATABASE_PASSWORD ORIGIN_SECRET; do
             printenv "$name" | npx wrangler secret put "$name"
           done

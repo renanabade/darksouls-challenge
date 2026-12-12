@@ -12,6 +12,9 @@
   },
   // Its id keys the cache: a deploy may change what the server answers.
   "version_metadata": { "binding": "VERSION" },
+  // The always-on server answers first, through a Cloudflare Tunnel; the container below is the spare (ADR 0020). Its secret is
+  // ORIGIN_SECRET, handed over by the Deploy workflow.
+  "vars": { "ORIGIN_URL": "https://ds-origem.renanabade.com" },
   "containers": [
     {
       "class_name": "Server",
