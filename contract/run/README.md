@@ -12,7 +12,7 @@ Every message is one JSON object with a `type`. An unknown `type` is refused; an
 | ---------- | ------ | ------------------------ | -------------------------------------------------------------------------------------------- |
 | `hello`    | client | `contract`, `run`, `key` | First on every connection: the contract's version, the run's id (a UUID) and its key         |
 | `events`   | both   | `events`                 | From 1 to 100 events of that run, in a row by number. The server sends them to who watches   |
-| `received` | server | `through`                | Answers both: every event up to this number is stored; 0 is none                             |
+| `received` | server | `through`                | Answers both: every event up to this number is stored; 0 is none. Who watches gets it too, now and then, only to keep the connection open |
 | `refused`  | server | `reason`                 | The server will not take this, sending it again would not help, and it closes the connection |
 
 ## Events
