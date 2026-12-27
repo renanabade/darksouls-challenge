@@ -13,5 +13,6 @@
 ## Checklist
 
 - [ ] `./mvnw verify` and `npx ng build` (in `web/`) pass
-- [ ] Commits follow Conventional Commits
+- [ ] One topic, and the commits follow [CONTRIBUTING.md](../blob/main/CONTRIBUTING.md#commits)
+- [ ] Nothing private in it: secrets, addresses, personal data, game files
 - [ ] Docs, schema or ADR updated, if this changes them
