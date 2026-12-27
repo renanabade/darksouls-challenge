@@ -41,6 +41,22 @@ public class RecordingTest
         Assert.Contains(live, l => l.StartsWith("BOSS DEFEATED"));
     }
 
+    /// <summary>Played in the game on 2026-12-27.</summary>
+    [Theory]
+    [InlineData("asylum-demon", 1, 3, 1)]
+    [InlineData("taurus-demon", 6, 3, 0)]
+    public void A_session_of_the_game_is_told_as_it_was_played(string boss, int deaths, int attempts, int fled)
+    {
+        var judge = new Judge(new Limits(null, new Dictionary<string, int> { [boss] = attempts }));
+        var said = new List<string>();
+        var session = new Session(judge, said.Add);
+        foreach (var (_, frame) in Recording.Read(File.ReadLines(Path.Combine(AppContext.BaseDirectory, "sessions", $"{boss}.jsonl")))) session.See(frame);
+        Assert.Equal((deaths, attempts, null), (judge.Deaths, judge.AttemptsAgainst(boss), judge.Failure));
+        Assert.Equal(fled, said.Count(l => l.StartsWith("Fled")));
+        Assert.Single(said, l => l.StartsWith("BOSS DEFEATED"));
+        Assert.Single(said, l => l.StartsWith("Map: "));
+    }
+
     [Fact]
     public void Every_flag_that_changed_is_told_by_its_number()
     {

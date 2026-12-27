@@ -24,4 +24,5 @@ dotnet run --project client/Reader -- --simulate 1 --code <code> --server ws://l
 
 Requires Windows and the .NET 10 SDK. Where the game keeps things was learned from [DSAP](https://github.com/tathxo/DSAP) (MIT,
 Copyright (c) 2024 ArsonAssassin; notice in [`data/licenses/DSAP-MIT.txt`](../data/licenses/DSAP-MIT.txt)). Which flags mark a fight
-(`Reader/fights.json`) comes from the game's own event scripts, and is not confirmed in play yet.
+(`Reader/fights.json`) comes from the game's own event scripts, and is confirmed in play for Asylum
+Demon and Taurus Demon only: `Reader.Tests/sessions` holds those two sessions.
