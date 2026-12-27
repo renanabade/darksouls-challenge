@@ -1,6 +1,9 @@
 package com.renanabade.darksouls.server.live;
 
+import com.renanabade.darksouls.core.run.RunJson;
+import com.renanabade.darksouls.core.run.RunMessage;
 import java.io.IOException;
+import java.time.Duration;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -8,6 +11,8 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.locks.ReentrantLock;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.web.socket.CloseStatus;
 import org.springframework.web.socket.TextMessage;
@@ -22,14 +27,19 @@ import tools.jackson.databind.json.JsonMapper;
 class Watchers {
     static final int MAX_PER_RUN = 200;
 
+    /** Nothing happened for so long that the page is told to stop watching, until someone asks it to go on. */
+    static final CloseStatus QUIET = new CloseStatus(4000, "quiet");
+
     private static final Logger LOG = LoggerFactory.getLogger(Watchers.class);
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
     private final Map<UUID, Set<Watcher>> watching = new ConcurrentHashMap<>();
     private final LiveRuns runs;
+    private final long quietNanos;
 
-    Watchers(LiveRuns runs) {
+    Watchers(LiveRuns runs, @Value("${live.quiet}") Duration quiet) {
         this.runs = runs;
+        quietNanos = quiet.toNanos();
     }
 
     final class Watcher {
@@ -37,6 +47,7 @@ class Watchers {
         private final WebSocketSession session;
         private final ReentrantLock turn = new ReentrantLock();
         private int through;
+        private long lastNews = System.nanoTime();
 
         private Watcher(UUID run, WebSocketSession session) {
             this.run = run;
@@ -50,6 +61,7 @@ class Watchers {
                     session.sendMessage(new TextMessage(next));
                     var events = JSON.readTree(next).get("events");
                     through = events.get(events.size() - 1).get("number").intValue();
+                    lastNews = System.nanoTime();
                 }
             } catch (IOException | RuntimeException error) {
                 // Gone, or the database is away. The page connects again, and gets everything from the start.
@@ -59,6 +71,26 @@ class Watchers {
                 turn.unlock();
             }
         }
+
+        private void beat() {
+            // Someone is writing to it right now, which does as well.
+            if (!turn.tryLock()) return;
+            try {
+                if (System.nanoTime() - lastNews > quietNanos) close(session, QUIET);
+                else if (session.isOpen()) session.sendMessage(new TextMessage(RunJson.write(new RunMessage.Received(through))));
+            } catch (IOException | RuntimeException error) {
+                LOG.debug("A watcher of {} was lost", run, error);
+                close(session, CloseStatus.SERVER_ERROR);
+            } finally {
+                turn.unlock();
+            }
+        }
+    }
+
+    /** A connection where nothing is said is cut by the proxies on the way. A message, not a ping: a ping stops at the first of them. */
+    @Scheduled(fixedRateString = "${live.heartbeat}")
+    void beat() {
+        for (var all : watching.values()) for (var watcher : all) Thread.startVirtualThread(watcher::beat);
     }
 
     /** Null when too many are watching. */

@@ -24,6 +24,12 @@ generation:
   # Off in tests, which run the worker's steps themselves.
   background: true
 
+live:
+  # How often a page that watches hears from the server when nothing happens.
+  heartbeat: 30s
+  # How long a connection may stay with nothing happening. An open one keeps the hosted server awake, which is billed.
+  quiet: 30m
+
 rate-limits:
   auth-per-minute: 20
   generation-per-minute: 30

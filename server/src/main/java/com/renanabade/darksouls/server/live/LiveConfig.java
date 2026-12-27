@@ -1,7 +1,10 @@
 package com.renanabade.darksouls.server.live;
 
+import java.time.Duration;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.web.socket.config.annotation.EnableWebSocket;
 import org.springframework.web.socket.config.annotation.WebSocketConfigurer;
 import org.springframework.web.socket.config.annotation.WebSocketHandlerRegistry;
@@ -13,6 +16,7 @@ import org.springframework.web.socket.server.standard.ServletServerContainerFact
  */
 @Configuration
 @EnableWebSocket
+@EnableScheduling
 class LiveConfig implements WebSocketConfigurer {
     /** Room for a full message of 100 events. */
     private static final int MAX_MESSAGE = 64 * 1024;
@@ -32,10 +36,12 @@ class LiveConfig implements WebSocketConfigurer {
     }
 
     @Bean
-    ServletServerContainerFactoryBean webSocketContainer() {
+    ServletServerContainerFactoryBean webSocketContainer(@Value("${live.quiet}") Duration quiet) {
         var container = new ServletServerContainerFactoryBean();
         container.setMaxTextMessageBufferSize(MAX_MESSAGE);
         container.setMaxBinaryMessageBufferSize(1024);
+        // A client left open with nobody playing. It connects again when it has something to send.
+        container.setMaxSessionIdleTimeout(quiet.toMillis());
         return container;
     }
 }
