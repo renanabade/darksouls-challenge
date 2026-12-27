@@ -27,6 +27,7 @@ GitHub Actions, Cloudflare Containers and a Cloudflare Tunnel to an always-on or
 | `web/`      | The site, in Angular                                 |
 | `data/ds1/` | The data set and its schema (`SCHEMA.md`)            |
 | `deploy/`   | The Worker: the origin first, the container as spare |
+| `client/`   | The game reader, in C# (Windows)                     |
 | `contract/` | What a game client and the server say about a run    |
 | `docs/adr/` | Architecture decision records                        |
 

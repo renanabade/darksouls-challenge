@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="Reader/Reader.csproj" />
+  <Project Path="Reader.Tests/Reader.Tests.csproj" />
+</Solution>

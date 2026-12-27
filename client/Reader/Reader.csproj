@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>DarkSouls.Reader</RootNamespace>
+    <AssemblyName>darksouls-reader</AssemblyName>
+    <PlatformTarget>x64</PlatformTarget>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="../../data/ds1/bosses.json" LogicalName="bosses.json" />
+    <EmbeddedResource Include="../../data/ds1/areas.json" LogicalName="areas.json" />
+    <EmbeddedResource Include="fights.json" LogicalName="fights.json" />
+  </ItemGroup>
+</Project>

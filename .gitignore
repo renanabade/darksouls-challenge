@@ -1,5 +1,7 @@
 # Build output
 target/
+bin/
+obj/
 dist/
 node_modules/
 .angular/
