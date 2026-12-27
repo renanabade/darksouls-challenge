@@ -177,7 +177,7 @@ public final class WorldParser {
             var path = "areas[" + i + "]";
             var fields = check.object(areaList.get(i), path);
             if (fields == null) continue;
-            var area = new Area(check.string(fields, "id", path), check.string(fields, "name", path), check.bool(fields, "dlc", path));
+            var area = new Area(check.string(fields, "id", path), check.string(fields, "name", path), Area.mapOf(check.integer(fields, "placeNameId", path)), check.bool(fields, "dlc", path));
             areas.put(area.id(), area);
         }
 
