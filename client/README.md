@@ -20,6 +20,8 @@ dotnet run --project client/Reader -- --simulate 1 --code <code> --server ws://l
   `--resume` goes on with one. What happens while the reader is closed is not seen.
 - **`--simulate`** plays a made-up game through all of this. Such a run says it is simulated.
 
+`SaveVault` puts the player's save away during a run and gives it back. It is only tested on made-up files, and no option uses it yet.
+
 Requires Windows and the .NET 10 SDK. Where the game keeps things was learned from [DSAP](https://github.com/tathxo/DSAP) (MIT,
 Copyright (c) 2024 ArsonAssassin; notice in [`data/licenses/DSAP-MIT.txt`](../data/licenses/DSAP-MIT.txt)). Which flags mark a fight
 (`Reader/fights.json`) comes from the game's own event scripts, and is not confirmed in play yet.
