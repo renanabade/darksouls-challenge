@@ -1,0 +1,86 @@
+{
+  "valid": [
+    { "name": "hello", "message": { "type": "hello", "contract": 1, "run": "019b5270-3c00-7000-8000-000000000001", "key": "a-key-for-the-examples-and-nothing-else" } },
+    {
+      "name": "a whole run",
+      "message": {
+        "type": "events",
+        "events": [
+          { "type": "started", "number": 1, "at": "2026-12-24T20:00:00Z", "code": "ds1.8.07-0000000000", "mode": "observe", "source": "simulator" },
+          { "type": "map-entered", "number": 2, "at": "2026-12-24T20:05:00Z", "map": "m10_01" },
+          { "type": "fight-started", "number": 3, "at": "2026-12-24T20:08:00Z", "boss": "bell-gargoyles" },
+          { "type": "death", "number": 4, "at": "2026-12-24T20:09:30.250Z", "deaths": 1 },
+          { "type": "fight-lost", "number": 5, "at": "2026-12-24T20:09:30.250Z", "boss": "bell-gargoyles" },
+          { "type": "fight-started", "number": 6, "at": "2026-12-24T20:13:00Z", "boss": "bell-gargoyles" },
+          { "type": "boss-defeated", "number": 7, "at": "2026-12-24T20:15:00Z", "boss": "bell-gargoyles" },
+          { "type": "rule-broken", "number": 8, "at": "2026-12-24T20:16:00Z", "rule": 14 },
+          { "type": "ended", "number": 9, "at": "2026-12-24T20:20:00Z", "outcome": "failed" }
+        ]
+      }
+    },
+    {
+      "name": "a fight fled as the game means it",
+      "message": {
+        "type": "events",
+        "events": [
+          { "type": "fight-started", "number": 2, "at": "2026-12-24T20:01:00Z", "boss": "asylum-demon" },
+          { "type": "fight-escaped", "number": 3, "at": "2026-12-24T20:01:10Z", "boss": "asylum-demon" }
+        ]
+      }
+    },
+    {
+      "name": "events that go on from an earlier message",
+      "message": { "type": "events", "events": [{ "type": "death", "number": 12, "at": "2026-12-24T20:30:00Z", "deaths": 4 }] }
+    },
+    { "name": "nothing received yet", "message": { "type": "received", "through": 0 } },
+    { "name": "received", "message": { "type": "received", "through": 9 } },
+    { "name": "refused", "message": { "type": "refused", "reason": "this run has ended" } }
+  ],
+  "invalid": [
+    { "name": "an unknown message", "message": { "type": "goodbye" } },
+    { "name": "no type", "message": { "through": 1 } },
+    { "name": "a run that is not a UUID", "message": { "type": "hello", "contract": 1, "run": "mine", "key": "a-key-for-the-examples-and-nothing-else" } },
+    { "name": "no contract version", "message": { "type": "hello", "run": "019b5270-3c00-7000-8000-000000000001", "key": "a-key-for-the-examples-and-nothing-else" } },
+    { "name": "no key", "message": { "type": "hello", "contract": 1, "run": "019b5270-3c00-7000-8000-000000000001" } },
+    { "name": "a key too short", "message": { "type": "hello", "contract": 1, "run": "019b5270-3c00-7000-8000-000000000001", "key": "short" } },
+    {
+      "name": "a map that is none",
+      "message": { "type": "events", "events": [{ "type": "map-entered", "number": 2, "at": "2026-12-24T20:00:00Z", "map": "undead-parish" }] }
+    },
+    { "name": "no events", "message": { "type": "events", "events": [] } },
+    {
+      "name": "an unknown event",
+      "message": { "type": "events", "events": [{ "type": "jumped", "number": 2, "at": "2026-12-24T20:00:00Z" }] }
+    },
+    {
+      "name": "a number that is text",
+      "message": { "type": "events", "events": [{ "type": "death", "number": "2", "at": "2026-12-24T20:00:00Z", "deaths": 1 }] }
+    },
+    {
+      "name": "a death without the total",
+      "message": { "type": "events", "events": [{ "type": "death", "number": 2, "at": "2026-12-24T20:00:00Z" }] }
+    },
+    {
+      "name": "a run that begins with a death",
+      "message": { "type": "events", "events": [{ "type": "death", "number": 1, "at": "2026-12-24T20:00:00Z", "deaths": 1 }] }
+    },
+    {
+      "name": "a gap inside a message",
+      "message": {
+        "type": "events",
+        "events": [
+          { "type": "death", "number": 2, "at": "2026-12-24T20:00:00Z", "deaths": 1 },
+          { "type": "death", "number": 4, "at": "2026-12-24T20:01:00Z", "deaths": 2 }
+        ]
+      }
+    },
+    { "name": "less than nothing received", "message": { "type": "received", "through": -1 } }
+  ],
+  "intake": [
+    { "name": "the first events", "through": 0, "sent": [1, 2], "stored": [1, 2] },
+    { "name": "the next events", "through": 2, "sent": [3, 4], "stored": [3, 4] },
+    { "name": "the same events again", "through": 4, "sent": [3, 4], "stored": [] },
+    { "name": "some again and some new", "through": 3, "sent": [2, 3, 4, 5], "stored": [4, 5] },
+    { "name": "events after a gap", "through": 3, "sent": [5, 6], "stored": [] }
+  ]
+}
