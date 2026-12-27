@@ -28,6 +28,7 @@ rate-limits:
   auth-per-minute: 20
   generation-per-minute: 30
   preview-per-minute: 60
+  live-per-minute: 60
   # The header a trusted proxy puts the player's address in. Empty when clients reach the server directly: then anyone could forge it.
   client-header: ""
 
