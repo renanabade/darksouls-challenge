@@ -76,7 +76,10 @@ public class ChallengeController {
 
     @GetMapping("/jobs/{id}")
     ResponseEntity<JobResponse> job(@PathVariable UUID id) {
-        return ResponseEntity.of(jobs.findById(id).map(ChallengeController::toResponse));
+        var job = jobs.findById(id);
+        // Perhaps the process it was queued in is gone, and this one never heard of it.
+        if (job.isPresent() && job.get().status() == JobStatus.QUEUED) signal.notifyWorker();
+        return ResponseEntity.of(job.map(ChallengeController::toResponse));
     }
 
     @GetMapping("/challenges/{id}")
