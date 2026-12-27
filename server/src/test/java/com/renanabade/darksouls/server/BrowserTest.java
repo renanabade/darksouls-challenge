@@ -27,7 +27,6 @@ import org.openqa.selenium.chrome.ChromeDriver;
 import org.openqa.selenium.chrome.ChromeOptions;
 import org.openqa.selenium.support.ui.WebDriverWait;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.test.context.TestPropertySource;
 
 /**
@@ -37,9 +36,6 @@ import org.springframework.test.context.TestPropertySource;
 @TestPropertySource(properties = {"generation.background=true", "site.location=file:../web/dist/web/browser/"})
 class BrowserTest extends ServerTest {
     private static final Duration PATIENCE = Duration.ofSeconds(90);
-
-    @LocalServerPort
-    private int port;
 
     @Autowired
     private World world;
@@ -138,6 +134,32 @@ class BrowserTest extends ServerTest {
         assertEquals(code, waitFor(By.className("code")).getAttribute("textContent"));
         waitForText(By.className("notice"), "gift");
         new WebDriverWait(driver, PATIENCE).until(d -> d.getCurrentUrl().endsWith("?c=" + code));
+    }
+
+    /** The simulator's part is played by hand: one connection that sends a run while the page watches. */
+    @Test
+    void a_live_run_is_seen_as_it_happens() {
+        var run = UUID.randomUUID();
+        driver.get(url("live/" + run));
+        waitForText(By.className("kindling"), "Waiting for the run");
+
+        var code = Generator.generate(world, new GeneratorConfig("777", Difficulty.EASY, Length.SHORT)).code();
+        try (var http = java.net.http.HttpClient.newHttpClient()) {
+            var socket = http.newWebSocketBuilder()
+                    .buildAsync(java.net.URI.create("ws://localhost:" + port + "/api/live/play"), new java.net.http.WebSocket.Listener() {})
+                    .join();
+            socket.sendText("{\"type\":\"hello\",\"contract\":1,\"run\":\"" + run + "\",\"key\":\"a-key-for-the-tests-and-nothing-else\"}", true).join();
+            var at = "\"at\":\"2026-12-24T12:00:00Z\"";
+            socket.sendText("{\"type\":\"events\",\"events\":[{\"type\":\"started\",\"number\":1," + at + ",\"code\":\"" + code
+                    + "\",\"mode\":\"observe\",\"source\":\"simulator\"},{\"type\":\"fight-started\",\"number\":2," + at + ",\"boss\":\"taurus-demon\"}]}", true).join();
+            waitForText(By.className("live-status"), "Fighting Taurus Demon, attempt 1");
+            socket.sendText("{\"type\":\"events\",\"events\":[{\"type\":\"death\",\"number\":3," + at + ",\"deaths\":1},"
+                    + "{\"type\":\"ended\",\"number\":4," + at + ",\"outcome\":\"failed\"}]}", true).join();
+            waitForText(By.className("live-deaths"), "1");
+            waitForText(By.className("live-status"), "Failed");
+            waitForText(By.className("notice"), "simulated");
+            socket.abort();
+        }
     }
 
     @Test

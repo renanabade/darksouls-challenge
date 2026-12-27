@@ -235,7 +235,7 @@ class LiveRunTest extends ServerTest {
 
     @Test
     void names_the_bosses_and_the_areas_of_each_map() {
-        var names = client().get("/api/names").json();
+        var names = client().get("/api/live/names").json();
         assertEquals("Taurus Demon", names.get("bosses").get("taurus-demon").stringValue());
         assertEquals("[\"Undead Burg\",\"Undead Parish\"]", names.get("maps").get("m10_01").toString());
     }

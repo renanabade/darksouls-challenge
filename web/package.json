@@ -5,6 +5,7 @@
     "ng": "ng",
     "start": "ng serve",
     "build": "ng build",
+    "test": "node --test \"test/*.test.ts\"",
     "watch": "ng build --watch --configuration development"
   },
   "private": true,
