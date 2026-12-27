@@ -4,6 +4,7 @@ import { firstValueFrom, shareReplay } from 'rxjs';
 import {
   ChallengeRequest,
   JobResponse,
+  Names,
   PreviewResponse,
   ProfileResponse,
   RankingPage,
@@ -57,6 +58,10 @@ export class Api {
 
   options(): Promise<SetupOptions> {
     return firstValueFrom(this.options$);
+  }
+
+  names(): Promise<Names> {
+    return firstValueFrom(this.http.get<Names>('api/live/names'));
   }
 
   /** The challenge a page's address asks for. */

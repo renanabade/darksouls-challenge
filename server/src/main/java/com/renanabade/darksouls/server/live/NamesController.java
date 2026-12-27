@@ -24,7 +24,7 @@ class NamesController {
         names = new Names(bosses, maps);
     }
 
-    @GetMapping("/api/names")
+    @GetMapping("/api/live/names")
     Names names() {
         return names;
     }

@@ -108,6 +108,12 @@ export interface RunResponse {
   finishedAt: string;
 }
 
+/** The bosses by id, and the areas each map holds. */
+export interface Names {
+  bosses: Record<string, string>;
+  maps: Record<string, string[]>;
+}
+
 export interface RankingEntry {
   rank: number;
   displayName: string;
