@@ -29,16 +29,19 @@ public class RateLimitFilter extends OncePerRequestFilter {
     private final int authPerMinute;
     private final int generationPerMinute;
     private final int previewPerMinute;
+    private final int livePerMinute;
     private final String clientHeader;
 
     public RateLimitFilter(
             @Value("${rate-limits.auth-per-minute}") int authPerMinute,
             @Value("${rate-limits.generation-per-minute}") int generationPerMinute,
             @Value("${rate-limits.preview-per-minute}") int previewPerMinute,
+            @Value("${rate-limits.live-per-minute}") int livePerMinute,
             @Value("${rate-limits.client-header:}") String clientHeader) {
         this.authPerMinute = authPerMinute;
         this.generationPerMinute = generationPerMinute;
         this.previewPerMinute = previewPerMinute;
+        this.livePerMinute = livePerMinute;
         this.clientHeader = clientHeader;
     }
 
@@ -48,7 +51,9 @@ public class RateLimitFilter extends OncePerRequestFilter {
         var path = request.getRequestURI();
         if (path.startsWith("/api/auth/") && !allowed("auth|", request, authPerMinute)
                 || path.equals("/api/challenges") && request.getMethod().equals("POST") && !allowed("generation|", request, generationPerMinute)
-                || path.equals("/api/previews") && !allowed("preview|", request, previewPerMinute)) {
+                || path.equals("/api/previews") && !allowed("preview|", request, previewPerMinute)
+                // Connections, not messages: a run sends all of its own through one.
+                || path.startsWith("/api/live/") && !allowed("live|", request, livePerMinute)) {
             response.setStatus(HttpStatus.TOO_MANY_REQUESTS.value());
             return;
         }

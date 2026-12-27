@@ -27,6 +27,7 @@ import tools.jackson.databind.json.JsonMapper;
             "rate-limits.auth-per-minute=100000",
             "rate-limits.generation-per-minute=100000",
             "rate-limits.preview-per-minute=100000",
+            "rate-limits.live-per-minute=100000",
             "app.jwt.secret=a-secret-for-the-tests-and-nothing-else"
         })
 abstract class ServerTest {
@@ -35,7 +36,7 @@ abstract class ServerTest {
     private final HttpClient http = HttpClient.newHttpClient();
 
     @LocalServerPort
-    private int port;
+    protected int port;
 
     @Autowired
     protected GenerationWorker worker;
@@ -52,6 +53,7 @@ abstract class ServerTest {
 
     @BeforeEach
     void clearTables() {
+        jdbc.update("DELETE FROM live_runs");
         jdbc.update("DELETE FROM runs");
         jdbc.update("DELETE FROM generation_jobs");
         jdbc.update("DELETE FROM challenges");
