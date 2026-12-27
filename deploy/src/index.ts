@@ -106,6 +106,10 @@ async function serve(request: Request, env: Env): Promise<Response> {
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
+    // Whoever plays and whoever watches a run must meet in one process, and the container is the only one that is always the same
+    // (ADR 0024). Its answer goes back untouched: a WebSocket does not survive being rebuilt.
+    if (url.pathname.startsWith('/api/live/')) return getContainer(env.SERVER).fetch(request);
+
     const seconds = CACHED[url.pathname];
     if (request.method !== 'GET' || seconds === undefined || request.headers.has('Authorization')) return serve(request, env);
 
