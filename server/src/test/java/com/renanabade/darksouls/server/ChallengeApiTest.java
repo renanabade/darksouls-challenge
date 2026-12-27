@@ -11,6 +11,11 @@ import com.renanabade.darksouls.core.generation.GeneratorConfig;
 import com.renanabade.darksouls.core.generation.Length;
 import com.renanabade.darksouls.core.generation.Manual;
 import com.renanabade.darksouls.core.orders.Difficulty;
+import com.renanabade.darksouls.server.generation.ChallengeRepository;
+import com.renanabade.darksouls.server.generation.GenerationSignal;
+import com.renanabade.darksouls.server.generation.GenerationWorker;
+import com.renanabade.darksouls.server.generation.JobRepository;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Instant;
@@ -22,6 +27,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.transaction.PlatformTransactionManager;
 
 class ChallengeApiTest extends ServerTest {
     @Autowired
@@ -29,6 +35,15 @@ class ChallengeApiTest extends ServerTest {
 
     @Autowired
     private DataSource dataSource;
+
+    @Autowired
+    private JobRepository jobs;
+
+    @Autowired
+    private ChallengeRepository challenges;
+
+    @Autowired
+    private PlatformTransactionManager transactionManager;
 
     private void queueJob(String code) {
         jdbc.update(
@@ -139,6 +154,30 @@ class ChallengeApiTest extends ServerTest {
         var job = jdbc.queryForMap("SELECT status, error FROM generation_jobs WHERE code = 'bad code'");
         assertEquals("FAILED", job.get("status"));
         assertEquals("this is not a challenge code", job.get("error"));
+    }
+
+    // A job left in the queue with an error no one expected would be the oldest forever, and nothing behind it would run.
+    @Test
+    void a_job_that_breaks_the_generator_does_not_block_the_queue() {
+        queueJob("ds1.8.07-0000000000");
+        // Without a world, generating throws a NullPointerException.
+        var broken = new GenerationWorker(
+                jobs, challenges, null, new GenerationSignal(), transactionManager, new SimpleMeterRegistry(), false);
+        assertTrue(broken.runNextJob());
+
+        var job = jdbc.queryForMap("SELECT status, error FROM generation_jobs");
+        assertEquals("FAILED", job.get("status"));
+        assertEquals("the generator failed on this code", job.get("error"));
+        assertFalse(worker.runNextJob(), "nothing is left in the queue");
+    }
+
+    // The API refuses these codes, but a job may have been queued before a deploy changed the version.
+    @Test
+    void a_job_queued_by_another_generator_is_marked_failed() {
+        queueJob("ds1.7.07-0000000000");
+        assertTrue(worker.runNextJob());
+        assertEquals("FAILED", jdbc.queryForObject("SELECT status FROM generation_jobs", String.class));
+        assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM challenges", Integer.class));
     }
 
     @Test

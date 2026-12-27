@@ -69,26 +69,55 @@ public class GenerationWorker implements SmartLifecycle {
             var taken = jobs.takeNextQueued();
             if (taken.isEmpty()) return false;
             var job = taken.get();
-            try {
-                var existing = challenges.findByCode(job.code()).map(ChallengeRecord::id);
-                job.finish(existing.orElseGet(() -> duration.record(() -> generate(job.code()))), Instant.now());
-                jobsDone.increment();
-            } catch (IllegalArgumentException | IllegalStateException | InvalidOrderException error) {
-                job.fail(error.getMessage(), Instant.now());
-                jobsFailed.increment();
-                LOG.warn("Could not generate {}", job.code(), error);
+            // Outside the try: when the database is away the job is not to blame, and it stays queued.
+            var existing = challenges.findByCode(job.code()).map(ChallengeRecord::id).orElse(null);
+            if (existing != null) {
+                finish(job, existing);
+                return true;
             }
 
-            jobs.save(job);
+            ChallengeRecord record;
+            try {
+                record = duration.record(() -> generate(job.code()));
+            } catch (IllegalArgumentException | IllegalStateException | InvalidOrderException error) {
+                fail(job, error.getMessage(), error);
+                return true;
+            } catch (RuntimeException error) {
+                // Generating is pure: it would fail the same way every time, and hold back every job behind this one.
+                fail(job, "the generator failed on this code", error);
+                return true;
+            }
+
+            challenges.save(record);
+            finish(job, record.id());
             return true;
         }));
     }
 
-    private UUID generate(String code) {
+    private void finish(GenerationJob job, UUID challenge) {
+        job.finish(challenge, Instant.now());
+        jobs.save(job);
+        jobsDone.increment();
+    }
+
+    private void fail(GenerationJob job, String why, RuntimeException error) {
+        job.fail(why, Instant.now());
+        jobs.save(job);
+        jobsFailed.increment();
+        LOG.warn("Could not generate {}", job.code(), error);
+    }
+
+    /** Draws the challenge of a code, without touching the database. */
+    private ChallengeRecord generate(String code) {
         var reading = ChallengeCode.decode(world, code);
         if (!reading.ok()) throw new IllegalArgumentException(reading.problem());
+        if (!reading.decoded().isCurrent()) {
+            // Queued before a deploy: this generator would store another challenge under the old code.
+            throw new IllegalArgumentException("this code was made by another version of the generator or the data");
+        }
+
         var challenge = Generator.generate(world, reading.decoded().config());
-        var record = new ChallengeRecord(
+        return new ChallengeRecord(
                 Ids.next(),
                 code,
                 challenge.dataVersion(),
@@ -96,8 +125,6 @@ public class GenerationWorker implements SmartLifecycle {
                 ChallengeScore.of(challenge),
                 CoreJson.write(ChallengeDocument.from(world, challenge)),
                 Instant.now());
-        challenges.save(record);
-        return record.id();
     }
 
     private void loop() {
