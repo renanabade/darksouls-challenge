@@ -7,12 +7,12 @@ import { RuleView } from '../models';
     <ol class="rules">
       @for (rule of items(); track rule.number) {
         <li [value]="rule.number">
-          <span class="rule-number">{{ rule.number }}</span>
+          <span class="rule-number" aria-hidden="true">{{ rule.number }}</span>
           <div>
-            <span class="rule-title">{{ rule.title }}</span>
-            <span class="rule-text">{{ rule.text }}</span>
+            <h4 class="rule-title">{{ rule.title }}</h4>
+            <p class="rule-text">{{ rule.text }}</p>
             @if (rule.advice) {
-              <em class="rule-advice">{{ rule.advice }}</em>
+              <p class="rule-advice">{{ rule.advice }}</p>
             }
           </div>
         </li>

@@ -1,9 +1,8 @@
 import { afterNextRender, Component, DestroyRef, inject, Injector, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Title } from '@angular/platform-browser';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ChallengeSheet } from '../components/challenge-sheet';
-import { RecordRun } from '../components/record-run';
 import { SetupMenu } from '../components/setup-menu';
 import { WaitingGame } from '../components/waiting-game';
 import { ChallengeRequest, ChallengeView, SetupOptions } from '../models';
@@ -17,31 +16,38 @@ const SLOW_MILLIS = 1200;
 
 @Component({
   selector: 'app-home',
-  imports: [ChallengeSheet, RecordRun, SetupMenu, WaitingGame],
+  imports: [ChallengeSheet, RouterLink, SetupMenu, WaitingGame],
   template: `
-    @if (options(); as loaded) {
-      <app-setup-menu [options]="loaded" [busy]="busy()" (generate)="generate($event)">
-        @if (view()) {
-          <button type="button" class="prompt" (click)="copyLink()">{{ copied() ? 'Link copied' : 'Copy link' }}</button>
-        }
-      </app-setup-menu>
+    @for (notice of notices(); track notice) {
+      <p class="notice" role="alert">{{ notice }}</p>
+    }
+    @if (slow()) {
+      <app-waiting-game message="The server was asleep. It takes a few seconds to wake: jump the flames meanwhile." />
+    }
 
-      @if (slow()) {
-        <app-waiting-game message="The server is waking up, or forging your challenge…" />
+    @if (view(); as shown) {
+      <app-challenge-sheet [view]="shown">
+        <div class="sheet-actions">
+          <button type="button" class="secondary" (click)="copyLink()">{{ copied() ? 'Link copied' : 'Copy link' }}</button>
+          <button type="button" class="secondary" [disabled]="busy()" (click)="another()">
+            {{ busy() ? 'Generating…' : 'Draw another' }}
+          </button>
+          <a class="secondary" routerLink="/">Change settings</a>
+        </div>
+      </app-challenge-sheet>
+    } @else if (opening()) {
+      @if (!slow()) {
+        <p class="kindling" role="status">Opening the challenge…</p>
       }
-
-      @for (notice of notices(); track notice) {
-        <p class="notice" role="alert">{{ notice }}</p>
-      }
-
-      @if (view(); as shown) {
-        <app-challenge-sheet [view]="shown" />
-        <app-record-run [code]="shown.code" />
-      }
-    } @else if (loadError(); as error) {
-      <p class="kindling" role="status">{{ error }}</p>
     } @else {
-      <app-waiting-game message="Kindling the bonfire: the server sleeps when nobody plays, and takes a few seconds to wake." />
+      <section class="hero">
+        <h1>Play Dark Souls again, by someone else's rules</h1>
+        <p class="lead">
+          Get a set of rules for your next run: what you may wield, who to fight first, how often you may die. Every challenge is checked
+          against the game, so it can always be finished.
+        </p>
+      </section>
+      <app-setup-menu [options]="options()" [busy]="busy()" (generate)="generate($event)" />
     }
   `,
 })
@@ -57,7 +63,9 @@ export class Home {
   protected readonly options = signal<SetupOptions | null>(null);
   protected readonly view = signal<ChallengeView | null>(null);
   protected readonly notices = signal<string[]>([]);
-  protected readonly loadError = signal<string | null>(null);
+
+  /** A link is being opened: the form would only flash. */
+  protected readonly opening = signal(false);
   protected readonly busy = signal(false);
   protected readonly slow = signal(false);
   private slowTimer: ReturnType<typeof setTimeout> | undefined;
@@ -65,6 +73,9 @@ export class Home {
 
   /** This page just moved the address itself, and what it had to say about the old one still stands. */
   private keepNotices = false;
+
+  /** What the last challenge was generated with. Null when it came from a code or a link. */
+  private settings: ChallengeRequest | null = null;
 
   /** Only the latest request counts: back and forward can overtake one still running. */
   private latest = 0;
@@ -77,7 +88,7 @@ export class Home {
     this.api
       .options()
       .then((options) => this.options.set(options))
-      .catch((error: unknown) => this.loadError.set(`The site could not be loaded: ${messageOf(error)}`));
+      .catch((error: unknown) => this.notices.set([`Class, gift and level cap cannot be chosen now: ${messageOf(error)}`]));
 
     // Back and forward land here too: the page always shows what its address says.
     this.route.queryParams.pipe(takeUntilDestroyed(this.destroyed)).subscribe((query) => void this.showLink(query));
@@ -94,7 +105,16 @@ export class Home {
     }
 
     const ticket = ++this.latest;
-    if (Object.keys(query).length > 0) this.setBusy(true);
+    if (Object.keys(query).length === 0) {
+      this.setBusy(false);
+      this.opening.set(false);
+      this.notices.set([]);
+      this.show(null);
+      return;
+    }
+
+    this.setBusy(true);
+    this.opening.set(true);
     try {
       const preview = await this.api.previewOfLink(query);
       if (ticket !== this.latest) return;
@@ -109,11 +129,21 @@ export class Home {
     } catch (error) {
       if (ticket === this.latest) this.notices.set([messageOf(error)]);
     } finally {
-      if (ticket === this.latest) this.setBusy(false);
+      if (ticket === this.latest) {
+        this.setBusy(false);
+        this.opening.set(false);
+      }
     }
   }
 
+  /** A new challenge with the settings the player chose, or, from a link, with its difficulty and length. */
+  protected another(): Promise<void> {
+    const { difficulty, length } = this.view()!;
+    return this.generate(this.settings ?? { difficulty, length });
+  }
+
   protected async generate(request: ChallengeRequest): Promise<void> {
+    this.settings = request.code ? null : request;
     const ticket = ++this.latest;
     this.notices.set([]);
     this.setBusy(true);
