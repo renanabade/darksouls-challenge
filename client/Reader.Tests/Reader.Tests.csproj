@@ -15,5 +15,6 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="../../contract/run/examples.json" Link="examples.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="sessions/*.jsonl" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
