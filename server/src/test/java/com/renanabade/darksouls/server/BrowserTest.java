@@ -25,7 +25,6 @@ import org.openqa.selenium.Keys;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.chrome.ChromeDriver;
 import org.openqa.selenium.chrome.ChromeOptions;
-import org.openqa.selenium.support.ui.Select;
 import org.openqa.selenium.support.ui.WebDriverWait;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.web.server.LocalServerPort;
@@ -94,8 +93,9 @@ class BrowserTest extends ServerTest {
     void shows_in_the_browser_exactly_what_the_generator_draws(String seed, Difficulty difficulty, Length length) {
         var challenge = Generator.generate(world, new GeneratorConfig(seed, difficulty, length));
         var view = Manual.describe(world, challenge);
-        List<String> expected = new ArrayList<>(view.journey().stream().map(RuleView::text).toList());
+        List<String> expected = new ArrayList<>();
         view.chapters().forEach(chapter -> expected.addAll(chapter.rules().stream().map(RuleView::text).toList()));
+        expected.addAll(view.journey().stream().map(RuleView::text).toList());
 
         driver.get(url(ChallengeLink.queryOf(challenge.code())));
 
@@ -121,7 +121,7 @@ class BrowserTest extends ServerTest {
             var label = size[0] == 1200 ? "desktop" : "mobile";
             driver.manage().window().setSize(new org.openqa.selenium.Dimension(size[0], size[1]));
             driver.get(url(""));
-            waitFor(By.id("class"));
+            waitFor(By.className("setup"));
             capture(label + "-empty");
             driver.get(url(ChallengeLink.queryOf(challenge.code())));
             waitFor(By.className("code"));
@@ -155,11 +155,20 @@ class BrowserTest extends ServerTest {
         waitFor(By.cssSelector(".nav a[href='/']")).click();
 
         // Generate draws a new challenge, in the same tab, so the sign-in holds.
-        new Select(waitFor(By.id("length"))).selectByVisibleText("Short");
-        click("Generate");
+        waitFor(By.xpath("//label[contains(., 'Short')]")).click();
+        click("Generate challenge");
         waitFor(By.className("code"));
-        type("deaths", "4");
-        click("I followed every order");
+        for (var death = 0; death < 4; death++) driver.findElement(By.cssSelector("button[aria-label='One more death']")).click();
+        var chapters = driver.findElements(By.cssSelector(".path li")).size();
+        for (var chapter = 1; chapter < chapters; chapter++) click("Chapter done");
+
+        // What was done is still there when the player comes back.
+        driver.navigate().refresh();
+        waitFor(By.className("code"));
+        assertEquals(chapters - 1, driver.findElements(By.cssSelector(".path li.lit")).size());
+        click("Finish the challenge");
+        assertEquals("4", waitFor(By.id("deaths")).getAttribute("value"));
+        click("Record my run");
         waitForText(By.className("record"), "Recorded for " + name);
 
         driver.get(url("ranking"));

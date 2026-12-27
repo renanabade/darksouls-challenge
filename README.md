@@ -12,6 +12,7 @@ told in the voice of a game master, and guarantees that every challenge it gener
   challenge that cannot be finished is never generated.
 - A **challenge code** such as `ds1.8.07-K39ZA00001` holds the game, both versions and every setting. Same code, same challenge, on
   any machine.
+- The site shows one chapter at a time, and remembers in the browser how far the player is and how often they died.
 - Players can sign in and record the challenges they finish on a ranking. A run is the player's own word.
 
 ## Stack

@@ -1,4 +1,5 @@
 import { Component, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { RankingPage } from '../models';
 import { Api, messageOf } from '../services/api';
 
@@ -6,15 +7,16 @@ const PAGE_SIZE = 50;
 
 @Component({
   selector: 'app-ranking',
+  imports: [RouterLink],
   template: `
-    <h2 class="page-title">Ranking</h2>
-    <p class="oath">Runs are the players' own word: nobody checks them. A harder challenge is worth more.</p>
+    <h1 class="page-title">Ranking</h1>
+    <p class="lead">Harder challenges are worth more points. Players record their own runs, and nobody checks them.</p>
 
     @if (error(); as message) {
       <p class="notice" role="alert">{{ message }}</p>
     } @else if (page(); as shown) {
       @if (shown.total === 0) {
-        <p class="fine">Nobody has recorded a run yet. Be the first.</p>
+        <p>Nobody has recorded a run yet. <a routerLink="/">Generate a challenge</a> and be the first.</p>
       } @else {
         <table class="data-table">
           <thead><tr><th>#</th><th>Player</th><th>Score</th><th>Runs</th></tr></thead>
@@ -29,13 +31,15 @@ const PAGE_SIZE = 50;
             }
           </tbody>
         </table>
-        <div class="form-actions">
-          <button class="prompt" type="button" [disabled]="shown.offset === 0" (click)="load(shown.offset - pageSize)">Previous</button>
-          <button class="prompt" type="button" [disabled]="shown.offset + pageSize >= shown.total" (click)="load(shown.offset + pageSize)">Next</button>
-        </div>
+        @if (shown.total > pageSize) {
+          <div class="form-actions">
+            <button class="secondary" type="button" [disabled]="shown.offset === 0" (click)="load(shown.offset - pageSize)">Previous</button>
+            <button class="secondary" type="button" [disabled]="shown.offset + pageSize >= shown.total" (click)="load(shown.offset + pageSize)">Next</button>
+          </div>
+        }
       }
     } @else {
-      <p class="kindling" role="status">Counting the souls…</p>
+      <p class="kindling" role="status">Loading the ranking…</p>
     }
   `,
 })

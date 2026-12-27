@@ -9,27 +9,25 @@ import { Session } from '../services/session';
   selector: 'app-account',
   imports: [FormsModule, RouterLink],
   template: `
-    <h2 class="page-title">Account</h2>
+    <h1 class="page-title">Account</h1>
 
     @if (error(); as message) {
       <p class="notice" role="alert">{{ message }}</p>
     }
 
     @if (loading()) {
-      <p class="kindling" role="status">Reading the covenant…</p>
+      <p class="kindling" role="status">Loading your account…</p>
     } @else if (profile(); as signedIn) {
-      <form class="panel form" ngNativeValidate (ngSubmit)="saveName()">
-        <div class="menu-row">
-          <span class="field-label">Email</span>
-          <span>{{ signedIn.email }}</span>
-        </div>
-        <div class="menu-row">
+      <form class="form" ngNativeValidate (ngSubmit)="saveName()">
+        <p>Signed in as {{ signedIn.email }}</p>
+        <div class="field">
           <label for="name">Display name</label>
-          <input id="name" name="name" maxlength="32" autocomplete="nickname" placeholder="What the ranking shows" [(ngModel)]="name" />
+          <input id="name" name="name" maxlength="32" autocomplete="nickname" [(ngModel)]="name" />
+          <p class="hint">What the ranking shows.</p>
         </div>
         <div class="form-actions">
-          <button class="prompt" type="submit" [disabled]="busy()">Save name</button>
-          <button class="prompt" type="button" [disabled]="busy()" (click)="signOut()">Sign out</button>
+          <button class="primary" type="submit" [disabled]="busy()">Save name</button>
+          <button class="secondary" type="button" [disabled]="busy()" (click)="signOut()">Sign out</button>
         </div>
       </form>
 
@@ -37,9 +35,9 @@ import { Session } from '../services/session';
         <p class="fine saved" role="status">Saved.</p>
       }
 
-      <h3 class="section-title">Your runs</h3>
+      <h2 class="section-title">Your runs</h2>
       @if (runs().length === 0) {
-        <p class="fine">None yet. Finish a challenge, then record it on its page.</p>
+        <p class="fine">None yet. Finish the last chapter of a challenge to record it.</p>
       } @else {
         <table class="data-table">
           <thead><tr><th>Challenge</th><th>Score</th><th>Deaths</th><th></th></tr></thead>
@@ -56,21 +54,24 @@ import { Session } from '../services/session';
         </table>
       }
     } @else {
-      <form class="panel form" ngNativeValidate (ngSubmit)="signIn()">
-        <div class="menu-row">
+      <p class="lead">Sign in to put the challenges you finish on the ranking. Generating and playing need no account.</p>
+      <form class="form" ngNativeValidate (ngSubmit)="signIn()">
+        <div class="field">
           <label for="email">Email</label>
           <input id="email" name="email" type="email" autocomplete="email" required [(ngModel)]="email" />
+          <p class="hint">Never shown to anyone.</p>
         </div>
-        <div class="menu-row">
+        <div class="field">
           <label for="password">Password</label>
           <input id="password" name="password" type="password" autocomplete="current-password" required [(ngModel)]="password" />
+          <p class="hint">At least 6 characters, with an upper-case letter, a lower-case letter, a digit and a symbol.</p>
         </div>
         <div class="form-actions">
-          <button class="prompt" type="submit" [disabled]="busy()">Sign in</button>
-          <button class="prompt" type="button" [disabled]="busy()" (click)="register()">Create account</button>
+          <button class="primary" type="submit" [disabled]="busy()">Sign in</button>
+          <button class="secondary" type="button" [disabled]="busy()" (click)="register()">Create account</button>
         </div>
       </form>
-      <p class="fine">Passwords need at least 6 characters, with an upper-case letter, a lower-case letter, a digit and a symbol. Your email is never shown to anyone. No email is sent yet, so a forgotten password cannot be recovered.</p>
+      <p class="fine">Keep your password safe: the site sends no email yet, so a forgotten one cannot be recovered.</p>
     }
   `,
 })
