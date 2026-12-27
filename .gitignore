@@ -1,6 +1,7 @@
 # Build output
 target/
 bin/
+client/dist/
 obj/
 dist/
 node_modules/

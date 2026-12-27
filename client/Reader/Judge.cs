@@ -6,6 +6,10 @@ namespace DarkSouls.Reader;
 public sealed record Limits(int? Deaths, IReadOnlyDictionary<string, int> Attempts)
 {
     public static readonly Limits None = new(null, new Dictionary<string, int>());
+
+    /// <summary>These, and the others where these say nothing.</summary>
+    public Limits Over(Limits others) =>
+        new(Deaths ?? others.Deaths, others.Attempts.Concat(Attempts).GroupBy(a => a.Key).ToDictionary(a => a.Key, a => a.Last().Value));
 }
 
 /// <summary>Counts what happens in a run and says when it has failed. An attempt is a fight started, however it ends, as the manual says; only one fled as the game means it is none.</summary>

@@ -5,19 +5,23 @@ namespace DarkSouls.Reader;
 /// <param name="Resume">the run to go on with</param>
 public sealed record Arguments(string? Record, string? Replay, int? Simulate, string? Code, Guid? Resume, string? Runs, Uri? Server, Limits Limits)
 {
+    /// <summary>The public site, for whoever only opens the program and pastes a code.</summary>
+    public static readonly Uri PublicServer = new("wss://darksouls-challenge.renanabade.workers.dev");
+
     public const string Usage = """
+        darksouls-reader            asks for a challenge code, and sends the run to the public site
         darksouls-reader [--record <file> | --replay <file> | --simulate <seed>] [--deaths <n>] [--attempts <boss>=<n>]...
                          [--code <code> | --resume <run>] [--runs <folder>] [--server <url>]
 
         --record    also writes what is seen to a new file, to be replayed without the game
         --replay    reads such a file instead of the game
         --simulate  plays a made-up game instead, the same for the same number
-        --deaths    says when the run has more deaths than this
+        --deaths    says when the run has more deaths than this, whatever the challenge says
         --attempts  says when this many fights against a boss were lost; the boss by its id, as in data/ds1/bosses.json
         --code      keeps what happens as a run of this challenge
         --resume    goes on with a run, by its id
         --runs      the folder that keeps them, instead of the usual one
-        --server    sends the run, as it happens: ws://localhost:8080
+        --server    reads the challenge's limits there, and sends the run as it happens: ws://localhost:8080
         """;
 
     /// <exception cref="FormatException">when they make no sense</exception>
