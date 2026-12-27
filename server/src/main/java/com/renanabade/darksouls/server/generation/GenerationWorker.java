@@ -28,8 +28,14 @@ import org.springframework.transaction.support.TransactionTemplate;
  */
 @Component
 public class GenerationWorker implements SmartLifecycle {
-    /** How often the table is checked without a signal: for jobs left by a process that died. */
-    private static final long POLL_MILLIS = 5_000;
+    /**
+     * How often the table is checked without a signal: for jobs left by a process that died. Rarely, because the database is billed while
+     * it is awake, and a look at the table wakes it. Whoever waits for such a job signals too (ChallengeController).
+     */
+    private static final long RECHECK_MILLIS = 60 * 60 * 1_000;
+
+    /** How long the loop waits after a failure, and how long stopping waits for the loop. */
+    private static final long PAUSE_MILLIS = 5_000;
 
     private static final Logger LOG = LoggerFactory.getLogger(GenerationWorker.class);
 
@@ -107,14 +113,14 @@ public class GenerationWorker implements SmartLifecycle {
                     if (Thread.currentThread().isInterrupted()) return;
                 }
 
-                signal.await(POLL_MILLIS);
+                signal.await(RECHECK_MILLIS);
             } catch (InterruptedException stopping) {
                 Thread.currentThread().interrupt();
             } catch (RuntimeException error) {
                 // The database is away, or a job could not be saved: its lock is gone, so it will be taken again.
                 LOG.error("The generation loop failed", error);
                 try {
-                    Thread.sleep(POLL_MILLIS);
+                    Thread.sleep(PAUSE_MILLIS);
                 } catch (InterruptedException stopping) {
                     Thread.currentThread().interrupt();
                 }
@@ -136,7 +142,7 @@ public class GenerationWorker implements SmartLifecycle {
         if (running == null) return;
         running.interrupt();
         try {
-            running.join(POLL_MILLIS);
+            running.join(PAUSE_MILLIS);
         } catch (InterruptedException stopping) {
             Thread.currentThread().interrupt();
         }

@@ -4,6 +4,11 @@ spring:
   datasource:
     url: jdbc:postgresql://localhost:5432/darksouls_challenge
     username: postgres
+    hikari:
+      # No connection is kept once nobody plays, so a database billed by the hour can sleep (ADR 0023). The pool would otherwise hold ten
+      # and touch each every two minutes.
+      minimum-idle: 0
+      idle-timeout: 60000
   jpa:
     open-in-view: false
     hibernate:
