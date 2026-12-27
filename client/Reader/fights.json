@@ -1,0 +1,31 @@
+{
+  "source": "Event scripts of Steam build 10943698: the event that shows a boss's health bar. The game turns on the flag with an event's own number when the event ends; the Asylum Demon's script sets another. For a boss already dead the event ends at once, so the flag means nothing then.",
+  "flags": {
+    "asylum-demon": 11815396,
+    "bed-of-chaos": 11415392,
+    "bell-gargoyles": 11015392,
+    "black-dragon-kalameet": 11215063,
+    "capra-demon": 11015372,
+    "ceaseless-discharge": 11415372,
+    "centipede-demon": 11415382,
+    "chaos-witch-quelaag": 11405392,
+    "crossbreed-priscilla": 11105392,
+    "demon-firesage": 11415342,
+    "four-kings": 11605392,
+    "gaping-dragon": 11005392,
+    "gravelord-nito": 11315392,
+    "great-grey-wolf-sif": 11205392,
+    "gwyn-lord-of-cinder": 11805392,
+    "gwyndolin": 11515382,
+    "iron-golem": 11505392,
+    "knight-artorias": 11215013,
+    "manus-father-of-the-abyss": 11215023,
+    "moonlight-butterfly": 11205382,
+    "ornstein-and-smough": 11515392,
+    "pinwheel": 11305392,
+    "sanctuary-guardian": 11215003,
+    "seath-the-scaleless": 11705392,
+    "stray-demon": 11815382,
+    "taurus-demon": 11015384
+  }
+}
